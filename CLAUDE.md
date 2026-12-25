@@ -51,6 +51,12 @@ seed ISO、shred 掉 `vm/.build/user-data`。改動這條流程時要維持這�
 方便把它改成 0.0.0.0 —— 它會直接拒絕啟動並進入崩潰迴圈。連 `http://<VM_IP>:9119/`
 被 refuse 是預期行為，不是故障。
 
+**Dashboard 要用一次性連結登入（Hermes 1.1 起）。** 直接開網址只會看到
+「Open Hermes from your terminal」，API 回 401，這也不是故障。連結由 VM 內的
+`hermes dashboard --no-open` 產生、30 秒有效，而且**只印到 TTY**（接 pipe 就不印），
+所以 `dashboard-tunnel.sh` 用 `ssh -tt`，不要改回 `-N`。上游已把 dashboard 標為
+deprecated，後繼是 `hermes webapp`（`hermes gateway migrate --backends` 是 dry run）。
+
 **瀏覽器工具靠一個常駐的 headless Chrome。** browser-use 的 harness 不會自己開瀏覽器，
 它是透過 CDP 附掛到一個**已在執行**的 Chrome；這台 VM 沒有 X/Wayland，它自行啟動會失敗
 並吐 `chrome-not-running`。Hermes 0.22（config v52）起內建 `browser_*` 與 agent-browser
@@ -68,6 +74,8 @@ migration 刪掉 —— 沒有 CDP 端點時 agent 就只能改用 terminal 去 
   優先，實際用的仍是本專案的 CDP Chrome。要關掉瀏覽器就在 `hermes tools` 停用 `browser` toolset。
 - Hermes 0.22 起自帶 Python / Node 執行環境（`~/.hermes/tools/`），不用系統的；
   安全更新跟著 `hermes update` 走，不靠 apt。
+- Hermes 1.1 起 `browser_exec` 從通訊平台觸發要先核准；無人值守（cron、`chat -q`）在
+  `approvals.cron_mode: deny` 下會被擋。
 
 **橋接網路沒有 libvirt DHCP lease。** 取 VM 的 IP 一律透過 qemu-guest-agent
 （`vm_ip()` 用 `virsh domifaddr --source agent`），不要改用 `--source lease`。
@@ -79,7 +87,7 @@ migration 刪掉 —— 沒有 CDP 端點時 agent 就只能改用 terminal 去 
 ./vm/create-vm.sh --render-only      # 只產生 seed，不碰 libvirt（改樣板時用這個測）
 ./vm/create-vm.sh --no-wait          # 不等 cloud-init
 ./vm/ssh.sh 'systemctl --user status hermes-gateway'
-./vm/dashboard-tunnel.sh [本機埠]     # dashboard 只綁 VM 內 loopback，遠端看要走通道
+./vm/dashboard-tunnel.sh [本機埠]     # dashboard 只綁 VM 內 loopback，遠端看要走通道（會印一次性登入連結）
 ./vm/migrate-data.sh [--pull] [--dry-run]
 ./vm/snapshot.sh create|list|revert|delete <名稱>
 ./vm/destroy-vm.sh
@@ -113,7 +121,7 @@ virsh -c qemu:///system console hermes    # 序列主控台，離開按 Ctrl+]
 | 項目 | 路徑 / 名稱 |
 |---|---|
 | 資料目錄 | `/home/hermes/.hermes` |
-| 原始碼 | `/home/hermes/.hermes/hermes-agent`（git checkout，`hermes update` 管理） |
+| 原始碼 | `/home/hermes/.hermes/hermes-agent`（git checkout，`hermes update` 管理，追 stable release） |
 | 指令 | `/home/hermes/.local/bin/hermes` |
 | Gateway | `hermes-gateway.service`（user unit，Hermes 自己產生），8642 / 8646 |
 | Dashboard | `hermes-dashboard.service`（user unit，本專案提供），9119 僅 127.0.0.1 |
