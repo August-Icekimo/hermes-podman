@@ -105,9 +105,12 @@ Hermes 0.20 起，非 loopback 綁定會啟動認證閘門，沒有註冊 auth p
 要從別台機器看，開通道：
 
 ```bash
-./vm/dashboard-tunnel.sh          # 然後開 http://127.0.0.1:9119/
+./vm/dashboard-tunnel.sh          # 然後開它印出的一次性連結
 ./vm/dashboard-tunnel.sh 9200     # 本機 9119 被占用時，改用本機 9200
 ```
+
+Hermes 1.1 起直接開網址會停在登入提示，要用腳本印出的**一次性連結**（30 秒有效）登入；
+過期就在通道視窗按 Enter 重拿一條。
 
 真的要對外綁，先設好認證再改 `vm/files/hermes-dashboard.service` 的 `--host`：
 `config.yaml` 的 `dashboard.basic_auth.username` + `password_hash`，或 `hermes dashboard register`。
